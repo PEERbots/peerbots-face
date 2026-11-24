@@ -126,7 +126,8 @@ export function StaticFaceFallback({
                   onError={() => markSrcFailed(eyePaths.left)}
                   className="pbf:w-20 pbf:h-20 pbf:md:w-28 pbf:md:h-28 pbf:object-contain"
                 />
-                {cheekPath &&
+                {selectedFace.cheeks?.kind === "texture" &&
+                  cheekPath &&
                   !cheekSpriteFailed &&
                   pixiSettings?.cheekDisplay !== "none" && (
                     <img
@@ -144,7 +145,8 @@ export function StaticFaceFallback({
                   onError={() => markSrcFailed(eyePaths.right)}
                   className="pbf:w-20 pbf:h-20 pbf:md:w-28 pbf:md:h-28 pbf:object-contain"
                 />
-                {cheekPath &&
+                {selectedFace.cheeks?.kind === "texture" &&
+                  cheekPath &&
                   !cheekSpriteFailed &&
                   pixiSettings?.cheekDisplay !== "none" && (
                     <img
