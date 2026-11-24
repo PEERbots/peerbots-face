@@ -709,3 +709,28 @@ function PixiPartComposerStory() {
 export const PixiPartComposer: Story = {
   render: () => <PixiPartComposerStory />,
 };
+
+export const HugoVizijExpressive: Story = {
+  render: () => {
+    const hugoVizij =
+      availableFaces.find((f) => f.kind === "Vizij" && f.name === "Hugo - Expressive") ??
+      builtInFaces[0];
+    const store = createPeerbotsFaceStore({
+      isSilent: true,
+      initialFace: hugoVizij,
+      initialMessage: {
+        title: "Hello",
+        speech: "Hello from Vizij Hugo!",
+        color: "Light Blue",
+        emotion: "Happy",
+      },
+    });
+    return (
+      <FaceStoreProvider store={store}>
+        <div className="w-full h-[420px]">
+          <FaceView />
+        </div>
+      </FaceStoreProvider>
+    );
+  },
+};
