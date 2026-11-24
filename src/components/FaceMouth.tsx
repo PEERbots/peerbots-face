@@ -3,16 +3,7 @@ import { Graphics } from "pixi.js";
 import { useTick, useExtend } from "@pixi/react";
 import { useFaceStore } from "../store/FaceStoreContext";
 import { color_mapping } from "../helpers/color_mappers";
-import {
-  NEUTRAL_POSE,
-  resolveTargetPose,
-  stepFacePose,
-  type FacePose,
-} from "../helpers/face_poses";
-import {
-  drawVectorMouth,
-  resolveAvatarBackgroundHex,
-} from "./vectorFaces/drawVectorFace";
+import { drawVectorMouth } from "./vectorFaces/drawVectorFace";
 
 const ZIG_ZAG_POINTS = [
   { x: 0, y: -10 },
@@ -63,11 +54,9 @@ export function FaceMouth({
   const talking = useFaceStore((state) => state.isSpeaking);
   const face = useFaceStore((state) => state.selectedFace);
   const message = useFaceStore((state) => state.lastMessage);
-  const conversationState = useFaceStore((state) => state.conversationState);
-  const extendedExpression = useFaceStore((state) => state.extendedExpression);
-  const facsOverrides = useFaceStore((state) => state.facsOverrides);
-  const faceSettings = useFaceStore((state) => state.faceSettings);
-  const pixiSettings = faceSettings.pixiSettings;
+  const pixiSettings = useFaceStore(
+    (state) => state.faceSettings.pixiSettings,
+  );
   const currentAmplitude = useFaceStore((state) => state.currentAmplitude);
   const amplitudeData = useFaceStore((state) => state.amplitudeData);
   const speechStartTime = useFaceStore((state) => state.speechStartTime);
@@ -75,7 +64,6 @@ export function FaceMouth({
   const talkingScaleRef = useRef<number>(0);
   const talkingTimeRef = useRef<number>(0);
   const lastDrawnRef = useRef<LastDrawnMouthState | null>(null);
-  const currentPoseRef = useRef<FacePose>({ ...NEUTRAL_POSE });
 
   const isVectorAvatar =
     face?.kind === "PixiFace" &&
@@ -96,30 +84,8 @@ export function FaceMouth({
     [face],
   );
 
-  const targetPose = useMemo(
-    () =>
-      resolveTargetPose(message?.emotion ?? "Neutral", {
-        extendedExpression,
-        expressivity: faceSettings.vizijSettings?.faceExpressivity ?? 1,
-        conversationState,
-        facsOverrides,
-      }),
-    [
-      message?.emotion,
-      extendedExpression,
-      faceSettings.vizijSettings?.faceExpressivity,
-      conversationState,
-      facsOverrides,
-    ],
-  );
-
   const themeHex =
     color_mapping[message?.color ?? "Light Blue"] ?? color_mapping["Light Blue"];
-  const resolvedBgHex = resolveAvatarBackgroundHex(
-    themeHex,
-    vectorStyle,
-    colorRole,
-  );
 
   const graphicsRef = useRef<Graphics>(null);
 
@@ -141,12 +107,10 @@ export function FaceMouth({
         drawVectorMouth({
           graphics,
           style: vectorStyle,
-          pose: frozen ? targetPose : currentPoseRef.current,
           scale,
           talking,
           talkingScale: talkingScaleRef.current,
           talkingTime: talkingTimeRef.current,
-          bgColor: resolvedBgHex,
           themeColor: themeHex,
           colorRole,
         });
@@ -242,17 +206,7 @@ export function FaceMouth({
         talkingTime,
       };
     },
-    [
-      vectorStyle,
-      frozen,
-      targetPose,
-      scale,
-      talking,
-      resolvedBgHex,
-      themeHex,
-      colorRole,
-      talkingShape,
-    ],
+    [vectorStyle, scale, talking, themeHex, colorRole, talkingShape],
   );
 
   const drawMouthRef = useRef(drawMouth);
@@ -270,14 +224,6 @@ export function FaceMouth({
 
   useTick((time) => {
     if (frozen) return;
-
-    const dtSeconds = Math.min(0.05, time.deltaMS / 1000);
-    currentPoseRef.current = stepFacePose(
-      currentPoseRef.current,
-      targetPose,
-      dtSeconds,
-      9.5,
-    );
 
     let targetScale: number;
     if (talking) {
