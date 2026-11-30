@@ -2,6 +2,8 @@ export interface FaceUiLabels {
   loading: string;
   poweredBy: string;
   tapToEnableSound: string;
+  iosSilentModeHint: string;
+  checkVolumeHint: string;
   allowSpeech: string;
   characterSelection: string;
   face: string;
@@ -58,6 +60,9 @@ export const DEFAULT_FACE_UI_LABELS: FaceUiLabels = {
   loading: "Loading...",
   poweredBy: "Powered by",
   tapToEnableSound: "Tap to enable sound",
+  iosSilentModeHint:
+    "On iPhone/iPad, make sure Silent Mode is off and volume is up to hear speech.",
+  checkVolumeHint: "Make sure your device volume is turned up to hear speech.",
   allowSpeech: "Allow Speech",
   characterSelection: "Character & Voice",
   face: "Character",
