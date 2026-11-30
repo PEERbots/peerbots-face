@@ -152,7 +152,7 @@ describe("AudioManager", () => {
     }
   });
 
-  it("mutes the audio element during silent unlock priming and restores muted state afterward", async () => {
+  it("keeps the audio element unmuted during silent unlock priming so iOS/iPadOS WebKit grants audible playback", async () => {
     const mutedDuringPlay: boolean[] = [];
     let shouldReject = false;
 
@@ -162,7 +162,7 @@ describe("AudioManager", () => {
       public preload = "";
       public playsInline = false;
       public paused = true;
-      public muted = false;
+      public muted = true;
       public currentTime = 0;
       public setAttribute = vi.fn();
       public pause = vi.fn();
@@ -179,17 +179,17 @@ describe("AudioManager", () => {
 
     const manager = new AudioManager();
     const audio = manager.getAudioElement()!;
-    audio.muted = false;
+    audio.muted = true;
 
     await manager.unlock();
-    expect(mutedDuringPlay).toEqual([true]);
+    expect(mutedDuringPlay).toEqual([false]);
     expect(audio.muted).toBe(false);
 
-    // Also restores muted state if play() rejects
+    // Remains unmuted even if play() rejects
     shouldReject = true;
-    audio.muted = false;
+    audio.muted = true;
     await manager.unlock();
-    expect(mutedDuringPlay).toEqual([true, true]);
+    expect(mutedDuringPlay).toEqual([false, false]);
     expect(audio.muted).toBe(false);
     expect(warnSpy).toHaveBeenCalled();
   });

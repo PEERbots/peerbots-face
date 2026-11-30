@@ -411,6 +411,7 @@ export function createFaceSpeechSlice(
             };
 
             try {
+              audio.muted = false;
               await audio.play();
             } catch (playError) {
               if (isNotAllowedError(playError)) {
