@@ -1,5 +1,13 @@
 # @peerbots/face
 
+## 0.4.3
+
+### Patch Changes
+
+- [#15](https://github.com/PEERbots/peerbots-face/pull/15) [`f0dc707`](https://github.com/PEERbots/peerbots-face/commit/f0dc707f8c5abcdc83ab8a4f80443ac9f7700230) Thanks [@sbeleidy](https://github.com/sbeleidy)! - Fix iPadOS/iOS Safari silent audio unlock by playing the all-zero silent WAV unmuted (`audio.muted = false`) during user-gesture priming so WebKit grants unmuted async playback permission, and show a contextual Silent Mode / volume reminder beneath `FaceAudioPrompt` (iOS-specific on iPhone/iPad, device volume reminder on other platforms).
+
+- [#16](https://github.com/PEERbots/peerbots-face/pull/16) [`3407eb2`](https://github.com/PEERbots/peerbots-face/commit/3407eb2ea4d983cb8c59473a1f06432580753e18) Thanks [@sbeleidy](https://github.com/sbeleidy)! - Fix WebGL context exhaustion on fullscreen/re-renders, add WebGL context-loss recovery and error boundary fallbacks, prevent broken images in `StaticFaceFallback`, and eliminate unnecessary per-frame PixiJS `Graphics.clear()` redraws and GPU texture leaks.
+
 ## 0.4.2
 
 ### Patch Changes
