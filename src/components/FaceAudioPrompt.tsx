@@ -67,7 +67,7 @@ export function FaceAudioPrompt({
         <p
           role="note"
           data-testid="face-audio-hint"
-          className="pbf:max-w-xs pbf:rounded-lg pbf:bg-white/90 pbf:px-3 pbf:py-1.5 pbf:text-center pbf:text-[11px] pbf:font-medium pbf:text-gray-700 pbf:shadow-sm pbf:border pbf:border-gray-200 pbf:backdrop-blur-sm"
+          className="pbf:max-w-xs pbf:rounded-lg pbf:bg-white pbf:px-3 pbf:py-1.5 pbf:text-center pbf:text-[11px] pbf:font-medium pbf:text-gray-900 pbf:shadow-sm pbf:border pbf:border-gray-200"
         >
           {hintText}
         </p>
