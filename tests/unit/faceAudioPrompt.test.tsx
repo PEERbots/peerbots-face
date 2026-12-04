@@ -81,4 +81,19 @@ describe("FaceAudioPrompt hints", () => {
 
     expect(screen.queryByTestId("face-audio-hint")).not.toBeInTheDocument();
   });
+
+  it("uses an opaque high-contrast background on the hint pill so axe-core/Pa11y can verify contrast over WebGL canvases", () => {
+    const store = createPeerbotsFaceStore();
+
+    render(
+      <FaceStoreContext.Provider value={store}>
+        <FaceAudioPrompt />
+      </FaceStoreContext.Provider>,
+    );
+
+    const hint = screen.getByTestId("face-audio-hint");
+    expect(hint.className).toContain("pbf:bg-white");
+    expect(hint.className).not.toContain("pbf:bg-white/");
+    expect(hint.className).toContain("pbf:text-gray-900");
+  });
 });
