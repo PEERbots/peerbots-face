@@ -19,6 +19,8 @@ import {
 export interface UseFullscreenOptions {
   /** Called whenever fullscreen state changes (native or CSS pseudo-fullscreen). */
   onFullscreenChange?: (isFullscreen: boolean) => void;
+  /** When true, skips attaching listeners so an ancestor FaceFullscreenContext can own fullscreen state. */
+  disabled?: boolean;
 }
 
 export interface FullscreenState {
@@ -46,25 +48,31 @@ export function useFullscreen(
   targetRef: RefObject<HTMLElement | null>,
   options: UseFullscreenOptions = {},
 ): FullscreenState {
-  const { onFullscreenChange } = options;
+  const { onFullscreenChange, disabled = false } = options;
   const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
   const [isPseudoFullscreen, setIsPseudoFullscreen] = useState(false);
   const previousBodyOverflowRef = useRef<string | null>(null);
   const onChangeRef = useRef(onFullscreenChange);
   onChangeRef.current = onFullscreenChange;
 
-  const isFullscreen = isNativeFullscreen || isPseudoFullscreen;
+  const isFullscreen = !disabled && (isNativeFullscreen || isPseudoFullscreen);
 
   const prevReportedRef = useRef<boolean>(false);
   useEffect(() => {
+    if (disabled) {
+      return;
+    }
     if (prevReportedRef.current !== isFullscreen) {
       prevReportedRef.current = isFullscreen;
       onChangeRef.current?.(isFullscreen);
     }
-  }, [isFullscreen]);
+  }, [disabled, isFullscreen]);
 
   // Track native fullscreen changes scoped to this target element
   useEffect(() => {
+    if (disabled) {
+      return;
+    }
     const syncNative = () => {
       const fsEl = getFullscreenElement();
       const target = targetRef.current;
@@ -79,11 +87,11 @@ export function useFullscreen(
     };
     syncNative();
     return addFullscreenChangeListener(syncNative);
-  }, [targetRef]);
+  }, [disabled, targetRef]);
 
   // Lock body scroll and bind Escape key while CSS pseudo-fullscreen is active
   useEffect(() => {
-    if (!isPseudoFullscreen || typeof document === "undefined") {
+    if (disabled || !isPseudoFullscreen || typeof document === "undefined") {
       return;
     }
     previousBodyOverflowRef.current = document.body.style.overflow;

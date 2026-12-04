@@ -1,4 +1,4 @@
-import { useRef, useMemo, useCallback } from "react";
+import { useRef, useMemo, useCallback, useEffect } from "react";
 import { Graphics } from "pixi.js";
 import { useTick, useExtend } from "@pixi/react";
 import { useFaceStore } from "../store/FaceStoreContext";
@@ -30,6 +30,16 @@ const SMILEY_POINTS = [
   { x: 40, y: 40 },
 ];
 
+const IDLE_EPSILON = 0.001;
+
+interface LastDrawnMouthState {
+  scale: number;
+  talking: boolean;
+  talkingShape: string;
+  talkingScale: number;
+  talkingTime: number;
+}
+
 export function FaceMouth({
   scale,
   frozen = false,
@@ -46,8 +56,9 @@ export function FaceMouth({
   const amplitudeData = useFaceStore((state) => state.amplitudeData);
   const speechStartTime = useFaceStore((state) => state.speechStartTime);
 
-  const talkingScaleRef = useRef<number>(1);
+  const talkingScaleRef = useRef<number>(0);
   const talkingTimeRef = useRef<number>(0);
+  const lastDrawnRef = useRef<LastDrawnMouthState | null>(null);
 
   const talkingShape = useMemo(
     () =>
@@ -154,9 +165,29 @@ export function FaceMouth({
         }
       }
       graphics.stroke({ color: "black", width: 2 });
+      lastDrawnRef.current = {
+        scale,
+        talking,
+        talkingShape,
+        talkingScale,
+        talkingTime,
+      };
     },
     [scale, talking, talkingShape],
   );
+
+  const drawMouthRef = useRef(drawMouth);
+  drawMouthRef.current = drawMouth;
+
+  const stableDrawMouth = useCallback((graphics: Graphics) => {
+    drawMouthRef.current(graphics);
+  }, []);
+
+  useEffect(() => {
+    if (graphicsRef.current && typeof graphicsRef.current.clear === "function") {
+      drawMouth(graphicsRef.current);
+    }
+  }, [drawMouth]);
 
   useTick((time) => {
     if (frozen) return;
@@ -179,15 +210,29 @@ export function FaceMouth({
     const lerpAlpha = 0.2;
     talkingScaleRef.current +=
       (targetScale - talkingScaleRef.current) * lerpAlpha;
+    if (!talking && Math.abs(talkingScaleRef.current) < IDLE_EPSILON) {
+      talkingScaleRef.current = 0;
+    }
 
-    if (graphicsRef.current) {
+    const prev = lastDrawnRef.current;
+    const needsRedraw =
+      !prev ||
+      prev.scale !== scale ||
+      prev.talking !== talking ||
+      prev.talkingShape !== talkingShape ||
+      Math.abs(prev.talkingScale - talkingScaleRef.current) >= IDLE_EPSILON ||
+      (talking &&
+        talkingShape === "ZigZag" &&
+        prev.talkingTime !== talkingTimeRef.current);
+
+    if (needsRedraw && graphicsRef.current) {
       drawMouth(graphicsRef.current);
     }
   });
 
   if (pixiSettings?.mouthDisplay === "none") return null;
 
-  return <pixiGraphics ref={graphicsRef} label="Mouth" draw={drawMouth} />;
+  return <pixiGraphics ref={graphicsRef} label="Mouth" draw={stableDrawMouth} />;
 }
 
 export default FaceMouth;

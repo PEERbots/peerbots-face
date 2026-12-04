@@ -8,6 +8,8 @@ import {
 } from "../helpers/fullscreen";
 import { useFaceFullscreenContext } from "../hooks/useFullscreen";
 
+const SCROLL_BUTTON_HIT_AREA = new Rectangle(0, 0, 50, 50);
+
 export function FaceScrollToTopButton() {
   useExtend({ Graphics, Container });
   const contextFullscreen = useFaceFullscreenContext();
@@ -65,8 +67,8 @@ export function FaceScrollToTopButton() {
   const drawChevron = useCallback((graphics: Graphics) => {
     graphics.clear();
     graphics.svg(`
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="black">
-        <path strokeLinecap="round" strokeLinejoin="round" d="${iconPaths.chevronUpSmall}" />
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="black">
+        <path stroke-linecap="round" stroke-linejoin="round" d="${iconPaths.chevronUpSmall}" />
       </svg>
     `);
   }, []);
@@ -78,7 +80,7 @@ export function FaceScrollToTopButton() {
       y={20}
       eventMode="static"
       onPointerDown={scrollToTop}
-      hitArea={new Rectangle(0, 0, 50, 50)}
+      hitArea={SCROLL_BUTTON_HIT_AREA}
     >
       <pixiGraphics eventMode="static" draw={drawChevron} />
     </pixiContainer>

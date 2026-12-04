@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef } from "react";
+import { Component, lazy, Suspense, useRef, type ReactNode } from "react";
 import { faceCn as cn } from "../helpers/cn";
 import { useFaceStore } from "../store/FaceStoreContext";
 import { getFaceCapabilities, type PixiFace, type VizijFace } from "../types/face";
@@ -8,7 +8,11 @@ import {
 } from "../types/renderer";
 import { resolveFaceUiLabels, type FaceUiLabels } from "../types/labels";
 import { isHeadlessOrTestEnvironment } from "../helpers/environment";
-import { FaceFullscreenContext, useFullscreen } from "../hooks/useFullscreen";
+import {
+  FaceFullscreenContext,
+  useFaceFullscreenContext,
+  useFullscreen,
+} from "../hooks/useFullscreen";
 import { FaceCaption } from "./FaceCaption";
 import { FaceViewSkeleton } from "./FaceViewSkeleton";
 import { StaticFaceFallback } from "./StaticFaceFallback";
@@ -24,6 +28,47 @@ const LazyVizijFaceView = lazy(() =>
     default: module.VizijFaceView,
   })),
 );
+
+interface FaceRendererErrorBoundaryProps {
+  resetKey: string;
+  showStaticSprites: boolean;
+  children: ReactNode;
+}
+
+interface FaceRendererErrorBoundaryState {
+  hasError: boolean;
+}
+
+class FaceRendererErrorBoundary extends Component<
+  FaceRendererErrorBoundaryProps,
+  FaceRendererErrorBoundaryState
+> {
+  constructor(props: FaceRendererErrorBoundaryProps) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(): FaceRendererErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidUpdate(prevProps: FaceRendererErrorBoundaryProps): void {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false });
+    }
+  }
+
+  componentDidCatch(error: Error): void {
+    console.error("FaceView renderer error; falling back to StaticFaceFallback:", error);
+  }
+
+  render(): ReactNode {
+    if (this.state.hasError) {
+      return <StaticFaceFallback showSprites={this.props.showStaticSprites} />;
+    }
+    return this.props.children;
+  }
+}
 
 export const pixiFaceRendererStrategy: FaceRendererStrategy<PixiFace> = {
   kind: "PixiFace",
@@ -81,7 +126,14 @@ export function FaceView({
   onFullscreenChange,
 }: FaceViewProps = {}) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const fullscreenState = useFullscreen(containerRef, { onFullscreenChange });
+  const parentFullscreen = useFaceFullscreenContext();
+  const localFullscreen = useFullscreen(containerRef, {
+    onFullscreenChange: parentFullscreen ? undefined : onFullscreenChange,
+    disabled: Boolean(parentFullscreen),
+  });
+  const fullscreenState = parentFullscreen ?? localFullscreen;
+  const applyLocalPseudoFullscreen =
+    !parentFullscreen && fullscreenState.isPseudoFullscreen;
   const uiLabels = resolveFaceUiLabels(labels);
   const selectedFace = useFaceStore((state) => state.selectedFace);
   const strategy = selectedFace ? registry.get(selectedFace.kind) : undefined;
@@ -109,9 +161,14 @@ export function FaceView({
     }
 
     return (
-      <Suspense fallback={<FaceViewSkeleton label={uiLabels.loading} />}>
-        {strategy.render({ face: selectedFace, isPreview, frozen })}
-      </Suspense>
+      <FaceRendererErrorBoundary
+        resetKey={`${selectedFace.kind}:${selectedFace.name}`}
+        showStaticSprites={showStaticSprites}
+      >
+        <Suspense fallback={<FaceViewSkeleton label={uiLabels.loading} />}>
+          {strategy.render({ face: selectedFace, isPreview, frozen })}
+        </Suspense>
+      </FaceRendererErrorBoundary>
     );
   };
 
@@ -120,12 +177,10 @@ export function FaceView({
       <div
         ref={containerRef}
         id="face-view-container"
-        data-pseudo-fullscreen={
-          fullscreenState.isPseudoFullscreen ? "true" : undefined
-        }
+        data-pseudo-fullscreen={applyLocalPseudoFullscreen ? "true" : undefined}
         className={cn(
           "pbf:relative pbf:w-full pbf:h-full pbf:text-center pbf:overflow-hidden",
-          fullscreenState.isPseudoFullscreen &&
+          applyLocalPseudoFullscreen &&
             "pbf:fixed pbf:inset-0 pbf:z-[9999] pbf:w-screen pbf:h-[100dvh]",
           className,
         )}
