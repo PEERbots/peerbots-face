@@ -68,8 +68,10 @@ export function StaticFaceFallback({
   const eyesSpriteFailed =
     Boolean(failedSrcs[eyePaths.left]) || Boolean(failedSrcs[eyePaths.right]);
   const cheekPath =
-    selectedFace.kind === "PixiFace" && selectedFace.type === "avatar"
-      ? selectedFace.cheeks?.path
+    selectedFace.kind === "PixiFace" &&
+    selectedFace.type === "avatar" &&
+    selectedFace.cheeks?.kind === "texture"
+      ? selectedFace.cheeks.path
       : undefined;
   const cheekSpriteFailed = Boolean(cheekPath && failedSrcs[cheekPath]);
   const emotionIconFailed = Boolean(failedSrcs[emotionIconPath]);
@@ -126,7 +128,8 @@ export function StaticFaceFallback({
                   onError={() => markSrcFailed(eyePaths.left)}
                   className="pbf:w-20 pbf:h-20 pbf:md:w-28 pbf:md:h-28 pbf:object-contain"
                 />
-                {cheekPath &&
+                {selectedFace.cheeks?.kind === "texture" &&
+                  cheekPath &&
                   !cheekSpriteFailed &&
                   pixiSettings?.cheekDisplay !== "none" && (
                     <img
@@ -144,7 +147,8 @@ export function StaticFaceFallback({
                   onError={() => markSrcFailed(eyePaths.right)}
                   className="pbf:w-20 pbf:h-20 pbf:md:w-28 pbf:md:h-28 pbf:object-contain"
                 />
-                {cheekPath &&
+                {selectedFace.cheeks?.kind === "texture" &&
+                  cheekPath &&
                   !cheekSpriteFailed &&
                   pixiSettings?.cheekDisplay !== "none" && (
                     <img

@@ -2,6 +2,8 @@ import { useRef, useMemo, useCallback, useEffect } from "react";
 import { Graphics } from "pixi.js";
 import { useTick, useExtend } from "@pixi/react";
 import { useFaceStore } from "../store/FaceStoreContext";
+import { color_mapping } from "../helpers/color_mappers";
+import { drawVectorMouth } from "./vectorFaces/drawVectorFace";
 
 const ZIG_ZAG_POINTS = [
   { x: 0, y: -10 },
@@ -51,7 +53,10 @@ export function FaceMouth({
 
   const talking = useFaceStore((state) => state.isSpeaking);
   const face = useFaceStore((state) => state.selectedFace);
-  const pixiSettings = useFaceStore((state) => state.faceSettings.pixiSettings);
+  const message = useFaceStore((state) => state.lastMessage);
+  const pixiSettings = useFaceStore(
+    (state) => state.faceSettings.pixiSettings,
+  );
   const currentAmplitude = useFaceStore((state) => state.currentAmplitude);
   const amplitudeData = useFaceStore((state) => state.amplitudeData);
   const speechStartTime = useFaceStore((state) => state.speechStartTime);
@@ -60,6 +65,17 @@ export function FaceMouth({
   const talkingTimeRef = useRef<number>(0);
   const lastDrawnRef = useRef<LastDrawnMouthState | null>(null);
 
+  const isVectorAvatar =
+    face?.kind === "PixiFace" &&
+    face.type === "avatar" &&
+    face.eyes.kind === "vector";
+  const vectorStyle =
+    isVectorAvatar && face.eyes.kind === "vector" ? face.eyes.style : null;
+  const colorRole =
+    face?.kind === "PixiFace" && face.type === "avatar"
+      ? (face.colorRole ?? "background")
+      : "background";
+
   const talkingShape = useMemo(
     () =>
       face?.kind === "PixiFace" && face.type === "avatar"
@@ -67,6 +83,9 @@ export function FaceMouth({
         : "Ellipse",
     [face],
   );
+
+  const themeHex =
+    color_mapping[message?.color ?? "Light Blue"] ?? color_mapping["Light Blue"];
 
   const graphicsRef = useRef<Graphics>(null);
 
@@ -84,6 +103,30 @@ export function FaceMouth({
 
   const drawMouth = useCallback(
     (graphics: Graphics) => {
+      if (vectorStyle) {
+        const talkingScale = talkingScaleRef.current;
+        const talkingTime = talkingTimeRef.current;
+        drawVectorMouth({
+          graphics,
+          style: vectorStyle,
+          mouthShape: talkingShape,
+          scale,
+          talking,
+          talkingScale,
+          talkingTime,
+          themeColor: themeHex,
+          colorRole,
+        });
+        lastDrawnRef.current = {
+          scale,
+          talking,
+          talkingShape,
+          talkingScale,
+          talkingTime,
+        };
+        return;
+      }
+
       graphics.clear();
       const talkingScale = talkingScaleRef.current;
       const talkingTime = talkingTimeRef.current;
@@ -173,7 +216,7 @@ export function FaceMouth({
         talkingTime,
       };
     },
-    [scale, talking, talkingShape],
+    [vectorStyle, scale, talking, themeHex, colorRole, talkingShape],
   );
 
   const drawMouthRef = useRef(drawMouth);
