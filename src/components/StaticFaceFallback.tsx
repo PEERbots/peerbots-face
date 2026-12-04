@@ -68,8 +68,10 @@ export function StaticFaceFallback({
   const eyesSpriteFailed =
     Boolean(failedSrcs[eyePaths.left]) || Boolean(failedSrcs[eyePaths.right]);
   const cheekPath =
-    selectedFace.kind === "PixiFace" && selectedFace.type === "avatar"
-      ? selectedFace.cheeks?.path
+    selectedFace.kind === "PixiFace" &&
+    selectedFace.type === "avatar" &&
+    selectedFace.cheeks?.kind === "texture"
+      ? selectedFace.cheeks.path
       : undefined;
   const cheekSpriteFailed = Boolean(cheekPath && failedSrcs[cheekPath]);
   const emotionIconFailed = Boolean(failedSrcs[emotionIconPath]);

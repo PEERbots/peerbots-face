@@ -211,9 +211,21 @@ describe("PixiFaceView WebGL context-loss recovery and GPU resource hygiene", ()
 
   it("animates FaceEyes eyebrows via transform scale without calling clear() on every tick", () => {
     mockApp.canvas = document.createElement("canvas");
+    const spriteAvatarFace = builtInFaces.find(
+      (f) =>
+        f.kind === "PixiFace" &&
+        f.type === "avatar" &&
+        f.eyes.kind === "spritesheet",
+    );
+    expect(spriteAvatarFace).toBeDefined();
     const store = createPeerbotsFaceStore({
       isSilent: true,
-      initialFace: builtInFaces[0],
+      initialFace:
+        spriteAvatarFace &&
+        spriteAvatarFace.kind === "PixiFace" &&
+        spriteAvatarFace.type === "avatar"
+          ? { ...spriteAvatarFace, eyebrows: "delicateArch" }
+          : builtInFaces[0],
     });
 
     const { container } = render(
@@ -310,9 +322,16 @@ describe("PixiFaceView WebGL context-loss recovery and GPU resource hygiene", ()
     mockApp.renderer.width = 1280;
     mockApp.renderer.height = 420;
 
+    const spriteAvatarFace =
+      builtInFaces.find(
+        (f) =>
+          f.kind === "PixiFace" &&
+          f.type === "avatar" &&
+          f.eyes.kind === "spritesheet",
+      ) ?? builtInFaces[0];
     const store = createPeerbotsFaceStore({
       isSilent: true,
-      initialFace: builtInFaces[0],
+      initialFace: spriteAvatarFace,
     });
 
     try {

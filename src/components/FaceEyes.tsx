@@ -418,7 +418,7 @@ export function FaceEyes({
         position={{ x: positions.leftEyeX, y: positions.leftEyeY }}
         label="LeftEyeContainer"
       >
-        {eyeBrows === "Hugo" && (
+        {eyeBrows !== null && (
           <pixiGraphics
             ref={leftEyebrowRef}
             label="LeftEyebrow"
@@ -450,7 +450,7 @@ export function FaceEyes({
         position={{ x: positions.rightEyeX, y: positions.rightEyeY }}
         label="RightEyeContainer"
       >
-        {eyeBrows === "Hugo" && (
+        {eyeBrows !== null && (
           <pixiGraphics
             ref={rightEyebrowRef}
             label="RightEyebrow"

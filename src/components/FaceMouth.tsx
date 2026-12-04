@@ -104,17 +104,26 @@ export function FaceMouth({
   const drawMouth = useCallback(
     (graphics: Graphics) => {
       if (vectorStyle) {
+        const talkingScale = talkingScaleRef.current;
+        const talkingTime = talkingTimeRef.current;
         drawVectorMouth({
           graphics,
           style: vectorStyle,
           mouthShape: talkingShape,
           scale,
           talking,
-          talkingScale: talkingScaleRef.current,
-          talkingTime: talkingTimeRef.current,
+          talkingScale,
+          talkingTime,
           themeColor: themeHex,
           colorRole,
         });
+        lastDrawnRef.current = {
+          scale,
+          talking,
+          talkingShape,
+          talkingScale,
+          talkingTime,
+        };
         return;
       }
 
