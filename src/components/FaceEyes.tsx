@@ -51,7 +51,8 @@ export function FaceEyes({
 
   const [faceSheet, setFaceSheet] = useState<Spritesheet | null>(null);
   const [cheekTexture, setCheekTexture] = useState<Texture | null>(null);
-  const [eyeBrows, setEyeBrows] = useState<string | null>("Hugo");
+  const eyeBrows =
+    face?.kind === "PixiFace" && face.type === "avatar" ? face.eyebrows : null;
 
   const leftEyeTexture = useMemo(() => {
     if (!faceSheet) return Texture.EMPTY;
@@ -172,59 +173,31 @@ export function FaceEyes({
       rightCheekRef.current.scale.y = 0.04 * breathe * scale;
     }
 
-    const strokeWidth = Math.max(1.5, 3 * scale);
-
+    const eyebrowScale = breathe * scale;
     if (leftEyebrowRef.current) {
-      const g = leftEyebrowRef.current;
-      g.clear();
-      const mult = positions.eyebrowMultiplier * breathe;
-      g.moveTo(EYEBROW_POINTS[0].x * mult, EYEBROW_POINTS[0].y * mult);
-      for (let i = 1; i < EYEBROW_POINTS.length; i++) {
-        g.lineTo(EYEBROW_POINTS[i].x * mult, EYEBROW_POINTS[i].y * mult);
-      }
-      g.stroke({
-        width: strokeWidth,
-        color: "black",
-        cap: "round",
-        join: "round",
-      });
+      leftEyebrowRef.current.scale.x = eyebrowScale;
+      leftEyebrowRef.current.scale.y = eyebrowScale;
     }
-
     if (rightEyebrowRef.current) {
-      const g = rightEyebrowRef.current;
-      g.clear();
-      const mult = positions.eyebrowMultiplier * breathe;
-      g.moveTo(EYEBROW_POINTS[0].x * mult, EYEBROW_POINTS[0].y * mult);
-      for (let i = 1; i < EYEBROW_POINTS.length; i++) {
-        g.lineTo(EYEBROW_POINTS[i].x * mult, EYEBROW_POINTS[i].y * mult);
-      }
-      g.stroke({
-        width: strokeWidth,
-        color: "black",
-        cap: "round",
-        join: "round",
-      });
+      rightEyebrowRef.current.scale.x = eyebrowScale;
+      rightEyebrowRef.current.scale.y = eyebrowScale;
     }
   });
 
-  const drawEyebrow = useCallback(
-    (g: Graphics) => {
-      g.clear();
-      const mult = positions.eyebrowMultiplier * breathingScaleRef.current;
-      const strokeWidth = Math.max(1.5, 3 * scale);
-      g.moveTo(EYEBROW_POINTS[0].x * mult, EYEBROW_POINTS[0].y * mult);
-      for (let i = 1; i < EYEBROW_POINTS.length; i++) {
-        g.lineTo(EYEBROW_POINTS[i].x * mult, EYEBROW_POINTS[i].y * mult);
-      }
-      g.stroke({
-        width: strokeWidth,
-        color: "black",
-        cap: "round",
-        join: "round",
-      });
-    },
-    [positions.eyebrowMultiplier, scale],
-  );
+  const drawEyebrow = useCallback((g: Graphics) => {
+    g.clear();
+    const baseMult = 7.5;
+    g.moveTo(EYEBROW_POINTS[0].x * baseMult, EYEBROW_POINTS[0].y * baseMult);
+    for (let i = 1; i < EYEBROW_POINTS.length; i++) {
+      g.lineTo(EYEBROW_POINTS[i].x * baseMult, EYEBROW_POINTS[i].y * baseMult);
+    }
+    g.stroke({
+      width: 3,
+      color: "black",
+      cap: "round",
+      join: "round",
+    });
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -246,9 +219,6 @@ export function FaceEyes({
           }
         } else if (!cancelled) {
           setCheekTexture(null);
-        }
-        if (!cancelled) {
-          setEyeBrows(currentFace.eyebrows);
         }
       } catch (err) {
         console.warn("Failed to load PixiFace textures:", err);

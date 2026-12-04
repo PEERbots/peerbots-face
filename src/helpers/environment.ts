@@ -1,6 +1,19 @@
+let cachedWebGLAvailable: boolean | null = null;
+
+/**
+ * Resets the cached WebGL availability result. Intended for tests that stub
+ * `HTMLCanvasElement.prototype.getContext` across cases.
+ */
+export function resetWebGLAvailabilityCache(): void {
+  cachedWebGLAvailable = null;
+}
+
 export function isWebGLAvailable(): boolean {
   if (typeof window === "undefined" || typeof document === "undefined") {
     return false;
+  }
+  if (cachedWebGLAvailable !== null) {
+    return cachedWebGLAvailable;
   }
   try {
     const canvas = document.createElement("canvas");
@@ -8,9 +21,27 @@ export function isWebGLAvailable(): boolean {
       canvas.getContext("webgl2") ||
       canvas.getContext("webgl") ||
       canvas.getContext("experimental-webgl");
-    return Boolean(gl);
+    const available = Boolean(gl);
+    if (
+      gl &&
+      "getExtension" in gl &&
+      typeof gl.getExtension === "function"
+    ) {
+      const loseContextExt = gl.getExtension("WEBGL_lose_context");
+      if (
+        loseContextExt &&
+        typeof loseContextExt.loseContext === "function"
+      ) {
+        loseContextExt.loseContext();
+      }
+    }
+    canvas.width = 0;
+    canvas.height = 0;
+    cachedWebGLAvailable = available;
+    return available;
   } catch (err) {
     void err;
+    cachedWebGLAvailable = false;
     return false;
   }
 }

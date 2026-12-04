@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Sprite, Texture } from "pixi.js";
 import { useApplication, useExtend } from "@pixi/react";
 
@@ -37,6 +37,14 @@ export function FaceBackground() {
   const { app, isInitialised } = useApplication();
 
   const texture = useMemo(() => createRadialGradientTexture(1024), []);
+
+  useEffect(() => {
+    return () => {
+      if (texture && texture !== Texture.EMPTY) {
+        texture.destroy(true);
+      }
+    };
+  }, [texture]);
 
   if (!app || !isInitialised || !app.renderer) return null;
 

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useCallback } from "react";
+import { Suspense, useEffect, useCallback, useRef, useState } from "react";
 import {
   useVizijRuntime,
   VizijRuntimeFace,
@@ -13,6 +13,7 @@ import {
 import { color_mapping, hexToRgb } from "../helpers/color_mappers";
 import type { PeerbotsColor, PeerbotsEmotion } from "../types/face";
 import { resolveFaceUiLabels, type FaceUiLabels } from "../types/labels";
+import { StaticFaceFallback } from "./StaticFaceFallback";
 
 function VizijFallback({ labels }: { labels: FaceUiLabels }) {
   const { loading, error, ready } = useVizijRuntime();
@@ -185,10 +186,73 @@ export interface VizijFaceViewProps {
   labels?: Partial<FaceUiLabels>;
 }
 
+const VIZIJ_CONTEXT_RESTORE_TIMEOUT_MS = 4000;
+const VIZIJ_MAX_RECOVERY_ATTEMPTS = 3;
+
 export function VizijFaceView({ labels }: VizijFaceViewProps = {}) {
   const uiLabels = resolveFaceUiLabels(labels);
   const selectedFace = useFaceStore((state) => state.selectedFace);
   const settings = useFaceStore((state) => state.faceSettings);
+  const [wrapperEl, setWrapperEl] = useState<HTMLDivElement | null>(null);
+  const [contextLost, setContextLost] = useState(false);
+  const [recoveryExhausted, setRecoveryExhausted] = useState(false);
+  const [recoveryKey, setRecoveryKey] = useState(0);
+  const recoveryAttemptsRef = useRef(0);
+  const recoveryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearRecoveryTimer = useCallback(() => {
+    if (recoveryTimerRef.current !== null) {
+      clearTimeout(recoveryTimerRef.current);
+      recoveryTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!wrapperEl) {
+      return;
+    }
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      setContextLost(true);
+      clearRecoveryTimer();
+      recoveryTimerRef.current = setTimeout(() => {
+        recoveryTimerRef.current = null;
+        if (recoveryAttemptsRef.current < VIZIJ_MAX_RECOVERY_ATTEMPTS) {
+          recoveryAttemptsRef.current += 1;
+          setContextLost(false);
+          setRecoveryKey((prev) => prev + 1);
+        } else {
+          setRecoveryExhausted(true);
+        }
+      }, VIZIJ_CONTEXT_RESTORE_TIMEOUT_MS);
+    };
+    const handleContextRestored = () => {
+      clearRecoveryTimer();
+      recoveryAttemptsRef.current = 0;
+      setContextLost(false);
+      setRecoveryExhausted(false);
+    };
+
+    wrapperEl.addEventListener("webglcontextlost", handleContextLost, true);
+    wrapperEl.addEventListener(
+      "webglcontextrestored",
+      handleContextRestored,
+      true,
+    );
+    return () => {
+      wrapperEl.removeEventListener(
+        "webglcontextlost",
+        handleContextLost,
+        true,
+      );
+      wrapperEl.removeEventListener(
+        "webglcontextrestored",
+        handleContextRestored,
+        true,
+      );
+      clearRecoveryTimer();
+    };
+  }, [wrapperEl, clearRecoveryTimer]);
 
   if (selectedFace?.kind !== "Vizij") {
     return null;
@@ -205,17 +269,30 @@ export function VizijFaceView({ labels }: VizijFaceViewProps = {}) {
     Boolean(glb) && "kind" in glb && glb.kind === "url" && Boolean(glb.src);
 
   return (
-    <div className={rotClass} data-testid="vizij-face-view">
-      {hasGlbUrl ? (
-        <VizijRuntimeProvider assetBundle={selectedFace.assetBundle} autostart>
+    <div
+      ref={setWrapperEl}
+      className={`${rotClass} pbf:relative`}
+      data-testid="vizij-face-view"
+    >
+      {hasGlbUrl && !recoveryExhausted ? (
+        <VizijRuntimeProvider
+          key={recoveryKey}
+          assetBundle={selectedFace.assetBundle}
+          autostart
+        >
           <Suspense fallback={<VizijFallback labels={uiLabels} />}>
             <VizijRuntimeFace className="pbf:bg-black pbf:w-full pbf:h-full" />
             <VizijPoseSetter />
           </Suspense>
         </VizijRuntimeProvider>
-      ) : (
+      ) : hasGlbUrl ? null : (
         <div className="pbf:flex pbf:items-center pbf:justify-center pbf:h-full pbf:text-white pbf:bg-slate-900 pbf:p-4 pbf:text-sm">
           {uiLabels.vizijUploadGlb}
+        </div>
+      )}
+      {(contextLost || recoveryExhausted) && (
+        <div className="pbf:absolute pbf:inset-0 pbf:z-40">
+          <StaticFaceFallback />
         </div>
       )}
     </div>

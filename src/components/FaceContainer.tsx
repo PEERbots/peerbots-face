@@ -57,8 +57,10 @@ export function FaceContainer({ frozen = false }: { frozen?: boolean }) {
         app.renderer.height ||
         600;
       const isLandscape = width > height;
-      const baseScale = isLandscape ? width / 1200 : height / 1200;
       const effectiveLandscape = settings.autoRotate ? isLandscape : true;
+      const baseScale = effectiveLandscape
+        ? Math.min(width / 1200, height / 640)
+        : Math.min(height / 1200, width / 640);
 
       setLayout({
         landscape: effectiveLandscape,
