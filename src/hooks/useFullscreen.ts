@@ -111,7 +111,7 @@ export function useFullscreen(
         previousBodyOverflowRef.current = null;
       }
     };
-  }, [isPseudoFullscreen]);
+  }, [disabled, isPseudoFullscreen]);
 
   const enterFullscreen = useCallback(async () => {
     const target = targetRef.current;
