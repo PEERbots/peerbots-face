@@ -107,12 +107,15 @@ export class AudioManager {
   public async unlock(options: AudioUnlockOptions = {}): Promise<boolean> {
     let anySucceeded = false;
 
-    // 1. Prime persistent HTMLAudioElement synchronously inside the gesture
+    // 1. Prime persistent HTMLAudioElement synchronously inside the gesture.
+    // Must play UNMUTED (`audio.muted = false`) because iOS / iPadOS WebKit treats
+    // `muted = true` playback as muted-autoplay and will NOT unlock subsequent
+    // unmuted async `audio.play()` calls. `SILENT_WAV_DATA_URI` is already an
+    // all-zero 16-bit PCM sample (zero DC offset, inaudible).
     const audio = this.getAudioElement();
     let audioPlayPromise: Promise<void> | null = null;
     if (audio) {
       const shouldPrimeSilentWav = audio.paused || !audio.src;
-      const previousMuted = audio.muted;
       const finishSilentPrime = () => {
         if (audio.src === SILENT_WAV_DATA_URI) {
           try {
@@ -122,15 +125,12 @@ export class AudioManager {
             void pauseErr;
           }
         }
-        if (shouldPrimeSilentWav) {
-          audio.muted = previousMuted;
-        }
       };
 
       try {
         // Only overwrite src if the element is not actively playing speech
         if (shouldPrimeSilentWav) {
-          audio.muted = true;
+          audio.muted = false;
           audio.src = SILENT_WAV_DATA_URI;
         }
         const playResult = audio.play();
@@ -141,9 +141,6 @@ export class AudioManager {
               anySucceeded = true;
             },
             (err) => {
-              if (shouldPrimeSilentWav) {
-                audio.muted = previousMuted;
-              }
               console.warn("AudioManager silent WAV unlock warning:", err);
             },
           );
@@ -152,9 +149,6 @@ export class AudioManager {
           anySucceeded = true;
         }
       } catch (err) {
-        if (shouldPrimeSilentWav) {
-          audio.muted = previousMuted;
-        }
         console.warn("AudioManager audio element unlock warning:", err);
       }
     }
