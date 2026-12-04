@@ -300,4 +300,44 @@ describe("PixiFaceView WebGL context-loss recovery and GPU resource hygiene", ()
     );
     expect(getReactProps(pixiGraphicsEl!).draw).toBe(initialDrawProp);
   });
+
+  it("scales FaceContainer to fit both width and height so the mouth stays inside wide short containers", () => {
+    const prevScreen = mockApp.renderer.screen;
+    const prevWidth = mockApp.renderer.width;
+    const prevHeight = mockApp.renderer.height;
+    mockApp.canvas = document.createElement("canvas");
+    mockApp.renderer.screen = { width: 1280, height: 420 };
+    mockApp.renderer.width = 1280;
+    mockApp.renderer.height = 420;
+
+    const store = createPeerbotsFaceStore({
+      isSilent: true,
+      initialFace: builtInFaces[0],
+    });
+
+    try {
+      const { container } = render(
+        <FaceStoreProvider store={store}>
+          <PixiFaceView />
+        </FaceStoreProvider>,
+      );
+
+      // Find LeftEyeContainer (positioned at -300 * scale)
+      const containers = Array.from(container.querySelectorAll("pixicontainer"));
+      const leftEye = containers.find(
+        (el) => getReactProps(el).label === "LeftEyeContainer",
+      );
+      expect(leftEye).toBeDefined();
+      const leftEyePos = getReactProps(leftEye!).position as { x: number; y: number };
+      const effectiveScale = Math.abs(leftEyePos.x) / 300;
+      const mouthCenterY = 420 / 2 + effectiveScale * 240;
+
+      // Mouth center + open-mouth depth must remain strictly within the 420px canvas height
+      expect(mouthCenterY).toBeLessThan(400);
+    } finally {
+      mockApp.renderer.screen = prevScreen;
+      mockApp.renderer.width = prevWidth;
+      mockApp.renderer.height = prevHeight;
+    }
+  });
 });

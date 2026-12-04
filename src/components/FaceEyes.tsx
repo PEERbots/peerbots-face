@@ -51,7 +51,8 @@ export function FaceEyes({
 
   const [faceSheet, setFaceSheet] = useState<Spritesheet | null>(null);
   const [cheekTexture, setCheekTexture] = useState<Texture | null>(null);
-  const [eyeBrows, setEyeBrows] = useState<string | null>("Hugo");
+  const eyeBrows =
+    face?.kind === "PixiFace" && face.type === "avatar" ? face.eyebrows : null;
 
   const leftEyeTexture = useMemo(() => {
     if (!faceSheet) return Texture.EMPTY;
@@ -218,9 +219,6 @@ export function FaceEyes({
           }
         } else if (!cancelled) {
           setCheekTexture(null);
-        }
-        if (!cancelled) {
-          setEyeBrows(currentFace.eyebrows);
         }
       } catch (err) {
         console.warn("Failed to load PixiFace textures:", err);
