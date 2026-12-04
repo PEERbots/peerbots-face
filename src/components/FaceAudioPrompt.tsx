@@ -37,16 +37,16 @@ export function FaceAudioPrompt({
 
   const positionClasses =
     position === "fixed"
-      ? "pbf:fixed pbf:top-4 pbf:left-1/2 pbf:-translate-x-1/2 pbf:z-50"
+      ? "pbf:fixed pbf:top-4 pbf:left-1/2 pbf:-translate-x-1/2 pbf:z-50 pbf:flex pbf:w-max pbf:max-w-[calc(100%-2rem)]"
       : position === "absolute"
-        ? "pbf:absolute pbf:top-4 pbf:left-1/2 pbf:-translate-x-1/2 pbf:z-50"
+        ? "pbf:absolute pbf:top-4 pbf:left-1/2 pbf:-translate-x-1/2 pbf:z-50 pbf:flex pbf:w-max pbf:max-w-[calc(100%-2rem)]"
         : "pbf:inline-flex";
 
   return (
     <div
       className={cn(
         positionClasses,
-        "pbf:flex pbf:flex-col pbf:items-center pbf:gap-1.5",
+        "pbf:flex-col pbf:items-center pbf:gap-1.5",
         className,
       )}
       data-testid="face-audio-prompt"
@@ -63,13 +63,15 @@ export function FaceAudioPrompt({
           {uiLabels.tapToEnableSound}
         </span>
       </Button>
-      <p
-        role="note"
-        data-testid="face-audio-hint"
-        className="pbf:max-w-xs pbf:rounded-lg pbf:bg-white/90 pbf:px-3 pbf:py-1.5 pbf:text-center pbf:text-[11px] pbf:font-medium pbf:text-gray-700 pbf:shadow-sm pbf:border pbf:border-gray-200 pbf:backdrop-blur-sm"
-      >
-        {hintText}
-      </p>
+      {hintText.trim() ? (
+        <p
+          role="note"
+          data-testid="face-audio-hint"
+          className="pbf:max-w-xs pbf:rounded-lg pbf:bg-white/90 pbf:px-3 pbf:py-1.5 pbf:text-center pbf:text-[11px] pbf:font-medium pbf:text-gray-700 pbf:shadow-sm pbf:border pbf:border-gray-200 pbf:backdrop-blur-sm"
+        >
+          {hintText}
+        </p>
+      ) : null}
     </div>
   );
 }
